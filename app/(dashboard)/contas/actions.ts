@@ -8,7 +8,7 @@ import {
   INITIAL_BALANCE_PAYMENT_METHOD,
   INITIAL_BALANCE_TRANSACTION_TYPE,
 } from "@/lib/accounts/constants";
-import { type ActionResult, handleActionError } from "@/lib/actions/helpers";
+import { handleActionError } from "@/lib/actions/helpers";
 import { revalidateForEntity } from "@/lib/actions/helpers";
 import { noteSchema, uuidSchema } from "@/lib/schemas/common";
 import { formatDecimalForDbRequired } from "@/lib/utils/currency";
@@ -25,6 +25,7 @@ import {
 } from "@/lib/transferencias/constants";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import type { ActionResult } from "@/lib/actions/types";
 
 const accountBaseSchema = z.object({
   name: z
@@ -274,7 +275,7 @@ export async function transferBetweenAccountsAction(
     }
 
     // Generate a unique transfer ID to link both transactions
-    const transferId = crypto.randomUUID();
+    const transferId = uuidv4();
 
     await db.transaction(async (tx: typeof db) => {
       // Verify both accounts exist and belong to the user
@@ -381,3 +382,8 @@ export async function transferBetweenAccountsAction(
     return handleActionError(error);
   }
 }
+function uuidv4 ()
+{
+  throw new Error( "Function not implemented." );
+}
+

@@ -31,7 +31,7 @@ import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EstabelecimentoInput } from "../shared/estabelecimento-input";
-import type { SelectOption } from "../../types";
+import type { SelectOption } from "../types";
 import {
   CategoriaSelectContent,
   ConditionSelectContent,
@@ -40,6 +40,7 @@ import {
   PaymentMethodSelectContent,
   TransactionTypeSelectContent,
 } from "../select-items";
+import { v4 as uuidv4 } from 'uuid'
 
 interface MassAddDialogProps {
   open: boolean;
@@ -110,7 +111,7 @@ export function MassAddDialog({
   // Transaction rows
   const [transactions, setTransactions] = useState<TransactionRow[]>([
     {
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       purchaseDate: getTodayDateString(),
       name: "",
       amount: "",
@@ -136,7 +137,7 @@ export function MassAddDialog({
     setTransactions([
       ...transactions,
       {
-        id: crypto.randomUUID(),
+        id: uuidv4(),
         purchaseDate: getTodayDateString(),
         name: "",
         amount: "",
@@ -220,7 +221,7 @@ export function MassAddDialog({
       setCartaoId(undefined);
       setTransactions([
         {
-          id: crypto.randomUUID(),
+          id: uuidv4(),
           purchaseDate: getTodayDateString(),
           name: "",
           amount: "",

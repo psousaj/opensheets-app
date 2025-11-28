@@ -104,7 +104,7 @@ export function createActionHandler<TInput, TResult = string>(
 
       return { success: true, message: "Operação realizada com sucesso.", data: result };
     } catch (error) {
-      return handleActionError(error);
+      return handleActionError(error) as ActionResult<TResult>;
     }
   };
 }
