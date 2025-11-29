@@ -181,6 +181,52 @@ export async function updateGrupo(
 }
 
 /**
+ * Reenvia um convite para um membro
+ * Apenas líderes podem reenviar
+ */
+export async function resendInvite(
+  grupoId: string,
+  email: string,
+  requestingUserId: string
+) {
+  const isLeader = await isGrupoLeader(requestingUserId, grupoId);
+
+  if (!isLeader) {
+    throw new Error("Apenas líderes podem reenviar convites");
+  }
+
+  const invite = await db.query.grupoMembros.findFirst({
+    where: and(
+      eq(grupoMembros.grupoId, grupoId),
+      eq(grupoMembros.email, email),
+      eq(grupoMembros.status, "pending")
+    ),
+  });
+
+  if (!invite) {
+    throw new Error("Convite não encontrado ou já aceito");
+  }
+
+  return invite;
+}
+
+/**
+ * Deleta um grupo
+ * Apenas líderes podem deletar o grupo
+ */
+export async function deleteGrupo(grupoId: string, userId: string) {
+  const isLeader = await isGrupoLeader(userId, grupoId);
+
+  if (!isLeader) {
+    throw new Error("Apenas líderes podem deletar o grupo");
+  }
+
+  await db.delete(grupos).where(eq(grupos.id, grupoId));
+
+  return { success: true };
+}
+
+/**
  * Busca convites pendentes para um email específico
  */
 export async function fetchPendingInvitesForEmail(email: string) {

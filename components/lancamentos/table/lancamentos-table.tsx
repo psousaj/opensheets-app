@@ -624,10 +624,13 @@ export function LancamentosTable({
     // 1. Bloqueio de sistema (prioridade máxima)
     if (item.readonly) return true;
 
-    // 2. Se não tem grupo, é pessoal/legado -> editável
+    // 2. O criador do lançamento sempre tem permissão
+    if (item.userId === currentUserId) return false;
+
+    // 3. Se não tem grupo e não é o criador (teoricamente impossível na view atual), bloqueia
     if (!item.grupoId) return false;
 
-    // 3. Se tem grupo, verificar permissões
+    // 4. Se tem grupo, verificar permissões de liderança
     const grupo = userGrupos.find((g) => g.id === item.grupoId);
     
     // Se não achou o grupo (estranho), bloqueia por segurança

@@ -16,7 +16,11 @@ import { fetchPurchasesByCategory } from "./purchases-by-category";
 import { fetchRecentTransactions } from "./recent-transactions";
 import { fetchTopEstablishments } from "./top-establishments";
 
-export async function fetchDashboardData(userId: string, period: string) {
+export async function fetchDashboardData(
+  userId: string,
+  period: string,
+  userGroupIds?: string[]
+) {
   const [
     metrics,
     accountsSnapshot,
@@ -37,24 +41,24 @@ export async function fetchDashboardData(userId: string, period: string) {
     incomeByCategoryData,
     expensesByCategoryData,
   ] = await Promise.all([
-    fetchDashboardCardMetrics(userId, period),
+    fetchDashboardCardMetrics(userId, period, userGroupIds),
     fetchDashboardAccounts(userId),
-    fetchDashboardInvoices(userId, period),
-    fetchDashboardBoletos(userId, period),
-    fetchDashboardNotifications(userId, period),
-    fetchPaymentStatus(userId, period),
-    fetchIncomeExpenseBalance(userId, period),
-    fetchRecentTransactions(userId, period),
-    fetchPaymentConditions(userId, period),
-    fetchPaymentMethods(userId, period),
-    fetchRecurringExpenses(userId, period),
-    fetchInstallmentExpenses(userId, period),
-    fetchTopEstablishments(userId, period),
-    fetchTopExpenses(userId, period, false),
-    fetchTopExpenses(userId, period, true),
-    fetchPurchasesByCategory(userId, period),
-    fetchIncomeByCategory(userId, period),
-    fetchExpensesByCategory(userId, period),
+    fetchDashboardInvoices(userId, period, userGroupIds),
+    fetchDashboardBoletos(userId, period, userGroupIds),
+    fetchDashboardNotifications(userId, period, userGroupIds),
+    fetchPaymentStatus(userId, period, userGroupIds),
+    fetchIncomeExpenseBalance(userId, period, userGroupIds),
+    fetchRecentTransactions(userId, period, userGroupIds),
+    fetchPaymentConditions(userId, period, userGroupIds),
+    fetchPaymentMethods(userId, period, userGroupIds),
+    fetchRecurringExpenses(userId, period, userGroupIds),
+    fetchInstallmentExpenses(userId, period, userGroupIds),
+    fetchTopEstablishments(userId, period, userGroupIds),
+    fetchTopExpenses(userId, period, false, userGroupIds),
+    fetchTopExpenses(userId, period, true, userGroupIds),
+    fetchPurchasesByCategory(userId, period, userGroupIds),
+    fetchIncomeByCategory(userId, period, userGroupIds),
+    fetchExpensesByCategory(userId, period, userGroupIds),
   ]);
 
   return {

@@ -1,6 +1,7 @@
 import { lancamentos, pagadores } from "@/db/schema";
 import { ACCOUNT_AUTO_INVOICE_NOTE_PREFIX } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { toNumber } from "@/lib/dashboard/common";
 import { eq, and, sql } from "drizzle-orm";
 
@@ -17,8 +18,11 @@ export type PaymentStatusData = {
 
 export async function fetchPaymentStatus(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<PaymentStatusData> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   // Busca receitas confirmadas e pendentes para o período do pagador admin
   // Exclui lançamentos de pagamento de fatura (para evitar contagem duplicada)
   const incomeResult = await db
@@ -50,7 +54,7 @@ export async function fetchPaymentStatus(
     .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.transactionType, "Receita"),
         eq(pagadores.role, "admin"),
@@ -89,7 +93,7 @@ export async function fetchPaymentStatus(
     .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.transactionType, "Despesa"),
         eq(pagadores.role, "admin"),

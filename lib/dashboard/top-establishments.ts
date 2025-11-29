@@ -4,6 +4,7 @@ import {
   INITIAL_BALANCE_NOTE,
 } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import { toNumber } from "@/lib/dashboard/common";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
@@ -36,8 +37,11 @@ const shouldIncludeEstablishment = (name: string) => {
 
 export async function fetchTopEstablishments(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<TopEstablishmentsData> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   const rows = await db
     .select({
       name: lancamentos.name,
@@ -51,7 +55,7 @@ export async function fetchTopEstablishments(
     .leftJoin(contas, eq(lancamentos.contaId, contas.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.transactionType, "Despesa"),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),

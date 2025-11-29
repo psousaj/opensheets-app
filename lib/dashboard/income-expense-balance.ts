@@ -1,6 +1,7 @@
 import { lancamentos, pagadores } from "@/db/schema";
 import { ACCOUNT_AUTO_INVOICE_NOTE_PREFIX } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { toNumber } from "@/lib/dashboard/common";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -61,9 +62,11 @@ const generateLast6Months = (currentPeriod: string): string[] => {
 
 export async function fetchIncomeExpenseBalance(
   userId: string,
-  currentPeriod: string
+  currentPeriod: string,
+  userGroupIds?: string[]
 ): Promise<IncomeExpenseBalanceData> {
   const periods = generateLast6Months(currentPeriod);
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
 
   const results = await Promise.all(
     periods.map(async (period) => {
@@ -81,7 +84,7 @@ export async function fetchIncomeExpenseBalance(
         .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
         .where(
           and(
-            eq(lancamentos.userId, userId),
+            accessCondition,
             eq(lancamentos.period, period),
             eq(lancamentos.transactionType, "Receita"),
             eq(pagadores.role, "admin"),
@@ -105,7 +108,7 @@ export async function fetchIncomeExpenseBalance(
         .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
         .where(
           and(
-            eq(lancamentos.userId, userId),
+            accessCondition,
             eq(lancamentos.period, period),
             eq(lancamentos.transactionType, "Despesa"),
             eq(pagadores.role, "admin"),

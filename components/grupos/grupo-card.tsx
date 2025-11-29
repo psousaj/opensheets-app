@@ -13,12 +13,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Grupo } from "@/db/schema";
-import { MoreVertical, Users, UserPlus } from "lucide-react";
+import { MoreVertical, Users, UserPlus, Clock, Trash2 } from "lucide-react";
 import { InviteMemberDialog } from "./invite-member-dialog";
+import { PendingInvitesDialog } from "./pending-invites-dialog";
 import { useState } from "react";
+import { deleteGrupoAction } from "@/app/(dashboard)/grupos/actions";
+import { toast } from "sonner";
 
 interface GrupoCardProps {
   grupo: Grupo & { userRole: "leader" | "member" };
@@ -26,7 +30,24 @@ interface GrupoCardProps {
 
 export function GrupoCard({ grupo }: GrupoCardProps) {
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [pendingOpen, setPendingOpen] = useState(false);
   const isLeader = grupo.userRole === "leader";
+
+  const handleDelete = async () => {
+    if (
+      !confirm(
+        `Tem certeza que deseja excluir o grupo "${grupo.name}"? Essa ação não pode ser desfeita.`
+      )
+    )
+      return;
+
+    const result = await deleteGrupoAction(grupo.id);
+    if (result.success) {
+      toast.success("Grupo excluído com sucesso");
+    } else {
+      toast.error(result.error as string);
+    }
+  };
 
   return (
     <>
@@ -52,7 +73,18 @@ export function GrupoCard({ grupo }: GrupoCardProps) {
                     <UserPlus className="mr-2 h-4 w-4" />
                     Convidar Membro
                   </DropdownMenuItem>
-                  {/* Adicionar opção de editar/excluir futuramente */}
+                  <DropdownMenuItem onClick={() => setPendingOpen(true)}>
+                    <Clock className="mr-2 h-4 w-4" />
+                    Convites Pendentes
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleDelete}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Excluir Grupo
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -77,6 +109,13 @@ export function GrupoCard({ grupo }: GrupoCardProps) {
         open={inviteOpen} 
         onOpenChange={setInviteOpen} 
         grupoId={grupo.id} 
+        grupoName={grupo.name}
+      />
+
+      <PendingInvitesDialog
+        open={pendingOpen}
+        onOpenChange={setPendingOpen}
+        grupoId={grupo.id}
         grupoName={grupo.name}
       />
     </>

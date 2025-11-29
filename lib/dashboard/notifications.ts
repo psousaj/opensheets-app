@@ -3,6 +3,7 @@
 import { cartoes, faturas, lancamentos, pagadores } from "@/db/schema";
 import { db } from "@/lib/db";
 import { INVOICE_PAYMENT_STATUS } from "@/lib/faturas";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { and, eq, lt, sql } from "drizzle-orm";
 
 export type NotificationType = "overdue" | "due_soon";
@@ -128,10 +129,12 @@ function isDueWithinDays(
  */
 export async function fetchDashboardNotifications(
   userId: string,
-  currentPeriod: string
+  currentPeriod: string,
+  userGroupIds?: string[]
 ): Promise<DashboardNotificationsSnapshot> {
   const today = normalizeDate(new Date());
   const DAYS_THRESHOLD = 5;
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
 
   // Buscar faturas pendentes de períodos anteriores
   // Apenas faturas com registro na tabela (períodos antigos devem ter sido finalizados)
@@ -148,7 +151,7 @@ export async function fetchDashboardNotifications(
            FROM ${lancamentos}
            WHERE ${lancamentos.cartaoId} = ${cartoes.id}
              AND ${lancamentos.period} = ${faturas.period}
-             AND ${lancamentos.userId} = ${faturas.userId}),
+             AND ${accessCondition}),
           0
         )
       `,
@@ -191,7 +194,7 @@ export async function fetchDashboardNotifications(
       lancamentos,
       and(
         eq(lancamentos.cartaoId, cartoes.id),
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, currentPeriod)
       )
     )
@@ -218,7 +221,7 @@ export async function fetchDashboardNotifications(
     .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.paymentMethod, PAYMENT_METHOD_BOLETO),
         eq(lancamentos.isSettled, false),
         eq(pagadores.role, "admin")

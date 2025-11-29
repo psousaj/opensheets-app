@@ -1,6 +1,7 @@
 import { lancamentos, pagadores } from "@/db/schema";
 import { ACCOUNT_AUTO_INVOICE_NOTE_PREFIX } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import {
   getPreviousPeriod,
@@ -62,9 +63,11 @@ export { getPreviousPeriod };
 
 export async function fetchDashboardCardMetrics(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<DashboardCardMetrics> {
   const previousPeriod = getPreviousPeriod(period);
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
 
   const rows = await db
     .select({
@@ -76,7 +79,7 @@ export async function fetchDashboardCardMetrics(
     .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         lte(lancamentos.period, period),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),
         ne(lancamentos.transactionType, TRANSFERENCIA),

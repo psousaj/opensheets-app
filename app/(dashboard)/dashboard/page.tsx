@@ -4,6 +4,7 @@ import { SectionCards } from "@/components/dashboard/section-cards";
 import MonthPicker from "@/components/month-picker/month-picker";
 import { getUser } from "@/lib/auth/server";
 import { fetchDashboardData } from "@/lib/dashboard/fetch-dashboard-data";
+import { fetchUserGrupos } from "@/lib/grupos/access";
 import { parsePeriodParam } from "@/lib/utils/period";
 
 type PageSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -27,7 +28,10 @@ export default async function Page({ searchParams }: PageProps) {
   const periodoParam = getSingleParam(resolvedSearchParams, "periodo");
   const { period: selectedPeriod } = parsePeriodParam(periodoParam);
 
-  const data = await fetchDashboardData(user.id, selectedPeriod);
+  const userGrupos = await fetchUserGrupos(user.id);
+  const userGroupIds = userGrupos.map((g) => g.id);
+
+  const data = await fetchDashboardData(user.id, selectedPeriod, userGroupIds);
 
   return (
     <main className="flex flex-col gap-4 px-6">

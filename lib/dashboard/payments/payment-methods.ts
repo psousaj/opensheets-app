@@ -5,6 +5,7 @@ import {
 } from "@/lib/accounts/constants";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { toNumber } from "@/lib/dashboard/common";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 
@@ -21,8 +22,11 @@ export type PaymentMethodsData = {
 
 export async function fetchPaymentMethods(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<PaymentMethodsData> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   const rows = await db
     .select({
       paymentMethod: lancamentos.paymentMethod,
@@ -33,7 +37,7 @@ export async function fetchPaymentMethods(
     .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.transactionType, "Despesa"),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),

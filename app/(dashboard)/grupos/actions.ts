@@ -10,7 +10,10 @@ import {
   createGrupo,
   inviteMember,
   removeFromGrupo,
+  resendInvite,
+  deleteGrupo,
 } from "@/lib/grupos/management";
+import { fetchGrupoMembros } from "@/lib/grupos/access";
 import { sendGroupInviteEmail } from "@/lib/grupos/notifications";
 
 const createGrupoSchema = z.object({
@@ -90,6 +93,84 @@ export async function inviteMemberAction(formData: FormData) {
     return { success: true };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Erro ao convidar membro" };
+  }
+}
+
+export async function resendInviteAction(grupoId: string, email: string) {
+  const user = await getUser();
+
+  try {
+    await resendInvite(grupoId, email, user.id);
+
+    // Enviar email de convite
+    const grupo = await db.query.grupos.findFirst({
+      where: eq(grupos.id, grupoId),
+      columns: { name: true },
+    });
+
+    if (grupo) {
+      await sendGroupInviteEmail({
+        to: email,
+        grupoName: grupo.name,
+        inviterName: user.name || "Um usuário do Opensheets",
+      });
+    }
+
+    return { success: true };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Erro ao reenviar convite",
+    };
+  }
+}
+
+export async function revokeInviteAction(grupoId: string, email: string) {
+  const user = await getUser();
+
+  try {
+    // Buscar o ID do membro pelo email e grupo
+    const member = await db.query.grupoMembros.findFirst({
+      where: (membros, { and, eq }) =>
+        and(eq(membros.grupoId, grupoId), eq(membros.email, email)),
+    });
+
+    if (!member) {
+      throw new Error("Convite não encontrado");
+    }
+
+    await removeFromGrupo(grupoId, member.id, user.id);
+    revalidatePath("/grupos");
+    return { success: true };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Erro ao revogar convite",
+    };
+  }
+}
+
+export async function getGroupMembersAction(grupoId: string) {
+  const user = await getUser();
+  try {
+    const members = await fetchGrupoMembros(grupoId, user.id);
+    return { success: true, data: members };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Erro ao buscar membros",
+    };
+  }
+}
+
+export async function deleteGrupoAction(grupoId: string) {
+  const user = await getUser();
+
+  try {
+    await deleteGrupo(grupoId, user.id);
+    revalidatePath("/grupos");
+    return { success: true };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Erro ao deletar grupo",
+    };
   }
 }
 

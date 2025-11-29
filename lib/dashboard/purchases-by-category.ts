@@ -10,6 +10,7 @@ import {
   INITIAL_BALANCE_NOTE,
 } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import { toNumber } from "@/lib/dashboard/common";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
@@ -49,8 +50,11 @@ const shouldIncludeTransaction = (name: string) => {
 
 export async function fetchPurchasesByCategory(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<PurchasesByCategoryData> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   const transactionsRows = await db
     .select({
       id: lancamentos.id,
@@ -70,7 +74,7 @@ export async function fetchPurchasesByCategory(
     .leftJoin(contas, eq(lancamentos.contaId, contas.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),
         inArray(categorias.type, ["despesa", "receita"]),

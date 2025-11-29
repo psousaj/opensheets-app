@@ -9,8 +9,9 @@ import {
 } from "@/lib/accounts/constants";
 import { handleActionError, revalidateForEntity } from "@/lib/actions/helpers";
 import type { ActionResult } from "@/lib/actions/types";
-import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth/server";
+import { db } from "@/lib/db";
+import { isGrupoLeader } from "@/lib/grupos/access";
 import {
   LANCAMENTO_CONDITIONS,
   LANCAMENTO_PAYMENT_METHODS,
@@ -563,8 +564,10 @@ export async function updateLancamentoAction(
         paymentMethod: true,
         contaId: true,
         categoriaId: true,
+        userId: true,
+        grupoId: true,
       },
-      where: and(eq(lancamentos.id, data.id), eq(lancamentos.userId, user.id)),
+      where: eq(lancamentos.id, data.id),
       with: {
         categoria: {
           columns: {
@@ -576,6 +579,22 @@ export async function updateLancamentoAction(
 
     if (!existing) {
       return { success: false, error: "Lançamento não encontrado." };
+    }
+
+    let hasPermission = existing.userId === user.id;
+
+    if (!hasPermission && existing.grupoId) {
+      const isLeader = await isGrupoLeader(user.id, existing.grupoId);
+      if (isLeader) {
+        hasPermission = true;
+      }
+    }
+
+    if (!hasPermission) {
+      return {
+        success: false,
+        error: "Você não tem permissão para editar este lançamento.",
+      };
     }
 
     // Bloquear edição de lançamentos com categorias protegidas
@@ -628,7 +647,7 @@ export async function updateLancamentoAction(
         boletoPaymentDate: boletoPaymentDateValue,
         period,
       })
-      .where(and(eq(lancamentos.id, data.id), eq(lancamentos.userId, user.id)));
+      .where(eq(lancamentos.id, data.id));
 
     if (isInitialBalanceLancamento(existing) && existing?.contaId) {
       const updatedInitialBalance = formatDecimalForDbRequired(
@@ -670,8 +689,10 @@ export async function deleteLancamentoAction(
         period: true,
         note: true,
         categoriaId: true,
+        userId: true,
+        grupoId: true,
       },
-      where: and(eq(lancamentos.id, data.id), eq(lancamentos.userId, user.id)),
+      where: eq(lancamentos.id, data.id),
       with: {
         categoria: {
           columns: {
@@ -683,6 +704,22 @@ export async function deleteLancamentoAction(
 
     if (!existing) {
       return { success: false, error: "Lançamento não encontrado." };
+    }
+
+    let hasPermission = existing.userId === user.id;
+
+    if (!hasPermission && existing.grupoId) {
+      const isLeader = await isGrupoLeader(user.id, existing.grupoId);
+      if (isLeader) {
+        hasPermission = true;
+      }
+    }
+
+    if (!hasPermission) {
+      return {
+        success: false,
+        error: "Você não tem permissão para remover este lançamento.",
+      };
     }
 
     // Bloquear remoção de lançamentos com categorias protegidas
@@ -698,9 +735,7 @@ export async function deleteLancamentoAction(
       };
     }
 
-    await db
-      .delete(lancamentos)
-      .where(and(eq(lancamentos.id, data.id), eq(lancamentos.userId, user.id)));
+    await db.delete(lancamentos).where(eq(lancamentos.id, data.id));
 
     if (existing.pagadorId) {
       const notificationEntries = buildEntriesByPagador([

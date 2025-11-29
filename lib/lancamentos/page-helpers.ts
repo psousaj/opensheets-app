@@ -15,7 +15,7 @@ import {
 } from "@/lib/lancamentos/constants";
 import { PAGADOR_ROLE_ADMIN, PAGADOR_ROLE_TERCEIRO } from "@/lib/pagadores/constants";
 import type { SQL } from "drizzle-orm";
-import { and, eq, ilike, inArray, or } from "drizzle-orm";
+import { and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 
 type PagadorRow = typeof pagadores.$inferSelect;
 type ContaRow = typeof contas.$inferSelect;
@@ -313,10 +313,22 @@ export const buildLancamentoWhere = ({
 
   if (grupoId) {
     where.push(eq(lancamentos.grupoId, grupoId));
-  } else if (userGroupIds && userGroupIds.length > 0) {
-    where.push(inArray(lancamentos.grupoId, userGroupIds));
   } else {
-    where.push(eq(lancamentos.userId, userId));
+    // Show personal transactions (no group) OR group transactions the user has access to
+    const personalCondition = and(
+      eq(lancamentos.userId, userId),
+      sql`${lancamentos.grupoId} IS NULL`
+    );
+    const groupCondition =
+      userGroupIds && userGroupIds.length > 0
+        ? inArray(lancamentos.grupoId, userGroupIds)
+        : undefined;
+
+    if (groupCondition) {
+      where.push(or(personalCondition, groupCondition)!);
+    } else {
+      where.push(personalCondition!);
+    }
   }
 
   if (pagadorId) {
@@ -429,6 +441,7 @@ export const mapLancamentosData = (rows: LancamentoRowWithRelations[]) =>
     anticipationId: item.anticipationId ?? null,
     seriesId: item.seriesId ?? null,
     grupoId: item.grupoId ?? null,
+    userId: item.userId,
     // BUG FIX: Readonly agora considera apenas categorias especiais do sistema
     // A lógica de permissões de grupo será aplicada na camada de UI
     readonly:

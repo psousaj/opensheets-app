@@ -1,6 +1,7 @@
 import { categorias, lancamentos, orcamentos, pagadores } from "@/db/schema";
 import { ACCOUNT_AUTO_INVOICE_NOTE_PREFIX } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import { getPreviousPeriod } from "@/lib/utils/period";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
@@ -43,9 +44,11 @@ const calculatePercentageChange = (
 
 export async function fetchExpensesByCategory(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<ExpensesByCategoryData> {
   const previousPeriod = getPreviousPeriod(period);
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
 
   // Busca despesas do período atual agrupadas por categoria
   const currentPeriodRows = await db
@@ -69,7 +72,7 @@ export async function fetchExpensesByCategory(
     )
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.transactionType, "Despesa"),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),
@@ -93,7 +96,7 @@ export async function fetchExpensesByCategory(
     .innerJoin(categorias, eq(lancamentos.categoriaId, categorias.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, previousPeriod),
         eq(lancamentos.transactionType, "Despesa"),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),

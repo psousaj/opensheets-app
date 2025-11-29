@@ -4,6 +4,7 @@ import {
   INITIAL_BALANCE_NOTE,
 } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { toNumber } from "@/lib/dashboard/common";
@@ -24,10 +25,13 @@ export type TopExpensesData = {
 export async function fetchTopExpenses(
   userId: string,
   period: string,
-  cardOnly: boolean = false
+  cardOnly: boolean = false,
+  userGroupIds?: string[]
 ): Promise<TopExpensesData> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   const conditions = [
-    eq(lancamentos.userId, userId),
+    accessCondition,
     eq(lancamentos.period, period),
     eq(lancamentos.transactionType, "Despesa"),
     eq(pagadores.role, PAGADOR_ROLE_ADMIN),

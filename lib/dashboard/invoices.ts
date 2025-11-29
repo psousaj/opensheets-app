@@ -6,6 +6,7 @@ import {
   INVOICE_STATUS_VALUES,
   type InvoicePaymentStatus,
 } from "@/lib/faturas";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { toNumber } from "@/lib/dashboard/common";
 import { and, eq, ilike, isNotNull, sql } from "drizzle-orm";
 
@@ -76,8 +77,11 @@ const buildFallbackId = (cardId: string, period: string) =>
 
 export async function fetchDashboardInvoices(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<DashboardInvoicesSnapshot> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   const paymentRows = await db
     .select({
       note: lancamentos.note,
@@ -87,7 +91,7 @@ export async function fetchDashboardInvoices(
     .from(lancamentos)
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         ilike(lancamentos.note, `${ACCOUNT_AUTO_INVOICE_NOTE_PREFIX}%`)
       )
     );
@@ -151,7 +155,7 @@ export async function fetchDashboardInvoices(
         lancamentos,
         and(
           eq(lancamentos.cartaoId, cartoes.id),
-          eq(lancamentos.userId, userId),
+          accessCondition,
           eq(lancamentos.period, period)
         )
       )
@@ -180,7 +184,7 @@ export async function fetchDashboardInvoices(
       .leftJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
       .where(
         and(
-          eq(lancamentos.userId, userId),
+          accessCondition,
           eq(lancamentos.period, period),
           isNotNull(lancamentos.cartaoId)
         )

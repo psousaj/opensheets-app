@@ -1,7 +1,6 @@
-"use server";
-
 import { lancamentos, pagadores } from "@/db/schema";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { toNumber } from "@/lib/dashboard/common";
 import { and, asc, eq } from "drizzle-orm";
 
@@ -41,7 +40,7 @@ const toISODate = (value: Date | string | null) => {
   }
 
   if (typeof value === "string") {
-    return value;
+    return value.slice(0, 10);
   }
 
   return null;
@@ -49,8 +48,11 @@ const toISODate = (value: Date | string | null) => {
 
 export async function fetchDashboardBoletos(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<DashboardBoletosSnapshot> {
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
+
   const rows = await db
     .select({
       id: lancamentos.id,
@@ -64,7 +66,7 @@ export async function fetchDashboardBoletos(
     .innerJoin(pagadores, eq(lancamentos.pagadorId, pagadores.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.paymentMethod, PAYMENT_METHOD_BOLETO),
         eq(pagadores.role, "admin")
@@ -104,3 +106,4 @@ export async function fetchDashboardBoletos(
     pendingCount,
   };
 }
+

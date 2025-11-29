@@ -1,6 +1,7 @@
 import { categorias, lancamentos, orcamentos, pagadores } from "@/db/schema";
 import { ACCOUNT_AUTO_INVOICE_NOTE_PREFIX } from "@/lib/accounts/constants";
 import { db } from "@/lib/db";
+import { getDashboardAccessCondition } from "@/lib/dashboard/access-helper";
 import { PAGADOR_ROLE_ADMIN } from "@/lib/pagadores/constants";
 import { getPreviousPeriod } from "@/lib/utils/period";
 import { calculatePercentageChange } from "@/lib/utils/math";
@@ -27,9 +28,11 @@ export type IncomeByCategoryData = {
 
 export async function fetchIncomeByCategory(
   userId: string,
-  period: string
+  period: string,
+  userGroupIds?: string[]
 ): Promise<IncomeByCategoryData> {
   const previousPeriod = getPreviousPeriod(period);
+  const accessCondition = getDashboardAccessCondition(userId, userGroupIds);
 
   // Busca receitas do período atual agrupadas por categoria
   const currentPeriodRows = await db
@@ -53,7 +56,7 @@ export async function fetchIncomeByCategory(
     )
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, period),
         eq(lancamentos.transactionType, "Receita"),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),
@@ -77,7 +80,7 @@ export async function fetchIncomeByCategory(
     .innerJoin(categorias, eq(lancamentos.categoriaId, categorias.id))
     .where(
       and(
-        eq(lancamentos.userId, userId),
+        accessCondition,
         eq(lancamentos.period, previousPeriod),
         eq(lancamentos.transactionType, "Receita"),
         eq(pagadores.role, PAGADOR_ROLE_ADMIN),
