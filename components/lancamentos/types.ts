@@ -31,6 +31,7 @@ export type LancamentoItem = {
   isAnticipated: boolean;
   anticipationId: string | null;
   seriesId: string | null;
+  grupoId: string | null;
   readonly?: boolean;
 };
 

@@ -214,6 +214,68 @@ export const pagadorShares = pgTable(
   })
 );
 
+export const grupos = pgTable("grupos", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  avatarUrl: text("avatar_url"),
+  createdByUserId: text("created_by_user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", {
+    mode: "date",
+    withTimezone: true,
+  })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", {
+    mode: "date",
+    withTimezone: true,
+  })
+    .notNull()
+    .defaultNow(),
+});
+
+export const grupoMembros = pgTable(
+  "grupo_membros",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    grupoId: uuid("grupo_id")
+      .notNull()
+      .references(() => grupos.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    email: text("email"),
+    role: text("role").notNull().default("member"), // 'leader' | 'member'
+    status: text("status").notNull().default("active"), // 'active' | 'pending' | 'declined'
+    joinedAt: timestamp("joined_at", {
+      mode: "date",
+      withTimezone: true,
+    }),
+    createdAt: timestamp("created_at", {
+      mode: "date",
+      withTimezone: true,
+    })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    uniqueUserMember: uniqueIndex("grupo_membros_user_unique").on(
+      table.grupoId,
+      table.userId
+    ),
+    uniqueEmailMember: uniqueIndex("grupo_membros_email_unique").on(
+      table.grupoId,
+      table.email
+    ),
+    grupoIdIdx: index("grupo_membros_grupo_id_idx").on(table.grupoId),
+    userIdIdx: index("grupo_membros_user_id_idx").on(table.userId),
+  })
+);
+
 export const cartoes = pgTable("cartoes", {
   id: uuid("id")
     .primaryKey()
@@ -428,6 +490,10 @@ export const lancamentos = pgTable("lancamentos", {
     onDelete: "cascade",
     onUpdate: "cascade",
   }),
+  grupoId: uuid("grupo_id").references(() => grupos.id, {
+    onDelete: "cascade",
+    onUpdate: "cascade",
+  }),
   seriesId: uuid("series_id"),
   transferId: uuid("transfer_id"),
 });
@@ -502,6 +568,27 @@ export const pagadorSharesRelations = relations(pagadorShares, ({ one }) => ({
   }),
 }));
 
+export const gruposRelations = relations(grupos, ({ one, many }) => ({
+  createdByUser: one(user, {
+    fields: [grupos.createdByUserId],
+    references: [user.id],
+  }),
+  membros: many(grupoMembros),
+  lancamentos: many(lancamentos),
+}));
+
+export const grupoMembrosRelations = relations(grupoMembros, ({ one }) => ({
+  grupo: one(grupos, {
+    fields: [grupoMembros.grupoId],
+    references: [grupos.id],
+  }),
+  user: one(user, {
+    fields: [grupoMembros.userId],
+    references: [user.id],
+  }),
+}));
+
+
 export const cartoesRelations = relations(cartoes, ({ one, many }) => ({
   user: one(user, {
     fields: [cartoes.userId],
@@ -572,6 +659,10 @@ export const lancamentosRelations = relations(lancamentos, ({ one }) => ({
     fields: [lancamentos.pagadorId],
     references: [pagadores.id],
   }),
+  grupo: one(grupos, {
+    fields: [lancamentos.grupoId],
+    references: [grupos.id],
+  }),
   anticipation: one(installmentAnticipations, {
     fields: [lancamentos.anticipationId],
     references: [installmentAnticipations.id],
@@ -616,3 +707,6 @@ export type SavedInsight = typeof savedInsights.$inferSelect;
 export type Lancamento = typeof lancamentos.$inferSelect;
 export type InstallmentAnticipation =
   typeof installmentAnticipations.$inferSelect;
+export type Grupo = typeof grupos.$inferSelect;
+export type GrupoMembro = typeof grupoMembros.$inferSelect;
+

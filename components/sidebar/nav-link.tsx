@@ -10,6 +10,7 @@ import {
   RiSettingsLine,
   RiSparklingLine,
   RiTodoLine,
+  RiUserLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
 
@@ -111,9 +112,14 @@ export function createSidebarNavData(pagadores: PagadorLike[]): SidebarNavData {
         title: "Organização",
         items: [
           {
+            title: "Grupos",
+            url: "/grupos",
+            icon: RiGroupLine,
+          },
+          {
             title: "Pagadores",
             url: "/pagadores",
-            icon: RiGroupLine,
+            icon: RiUserLine,
             items: pagadorItems,
           },
           {

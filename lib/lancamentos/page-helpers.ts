@@ -15,7 +15,7 @@ import {
 } from "@/lib/lancamentos/constants";
 import { PAGADOR_ROLE_ADMIN, PAGADOR_ROLE_TERCEIRO } from "@/lib/pagadores/constants";
 import type { SQL } from "drizzle-orm";
-import { eq, ilike, or } from "drizzle-orm";
+import { and, eq, ilike, inArray, or } from "drizzle-orm";
 
 type PagadorRow = typeof pagadores.$inferSelect;
 type ContaRow = typeof contas.$inferSelect;
@@ -296,6 +296,8 @@ export const buildLancamentoWhere = ({
   cardId,
   accountId,
   pagadorId,
+  grupoId,
+  userGroupIds,
 }: {
   userId: string;
   period: string;
@@ -304,11 +306,18 @@ export const buildLancamentoWhere = ({
   cardId?: string;
   accountId?: string;
   pagadorId?: string;
+  grupoId?: string;
+  userGroupIds?: string[];
 }): SQL[] => {
-  const where: SQL[] = [
-    eq(lancamentos.userId, userId),
-    eq(lancamentos.period, period),
-  ];
+  const where: SQL[] = [eq(lancamentos.period, period)];
+
+  if (grupoId) {
+    where.push(eq(lancamentos.grupoId, grupoId));
+  } else if (userGroupIds && userGroupIds.length > 0) {
+    where.push(inArray(lancamentos.grupoId, userGroupIds));
+  } else {
+    where.push(eq(lancamentos.userId, userId));
+  }
 
   if (pagadorId) {
     where.push(eq(lancamentos.pagadorId, pagadorId));
@@ -363,12 +372,13 @@ export const buildLancamentoWhere = ({
 
   const searchPattern = buildSearchPattern(filters.searchFilter);
   if (searchPattern) {
-    where.push(
-      or(
-        ilike(lancamentos.name, searchPattern),
-        ilike(lancamentos.note, searchPattern)
-      )
+    const searchCondition = or(
+      ilike(lancamentos.name, searchPattern),
+      ilike(lancamentos.note, searchPattern)
     );
+    if (searchCondition) {
+      where.push(searchCondition);
+    }
   }
 
   return where;
@@ -379,6 +389,7 @@ type LancamentoRowWithRelations = typeof lancamentos.$inferSelect & {
   conta?: ContaRow | null;
   cartao?: CartaoRow | null;
   categoria?: CategoriaRow | null;
+  grupoId?: string | null;
 };
 
 export const mapLancamentosData = (rows: LancamentoRowWithRelations[]) =>
@@ -417,6 +428,9 @@ export const mapLancamentosData = (rows: LancamentoRowWithRelations[]) =>
     isAnticipated: item.isAnticipated ?? false,
     anticipationId: item.anticipationId ?? null,
     seriesId: item.seriesId ?? null,
+    grupoId: item.grupoId ?? null,
+    // BUG FIX: Readonly agora considera apenas categorias especiais do sistema
+    // A lógica de permissões de grupo será aplicada na camada de UI
     readonly:
       Boolean(item.note?.startsWith(ACCOUNT_AUTO_INVOICE_NOTE_PREFIX)) ||
       item.categoria?.name === "Saldo inicial" ||

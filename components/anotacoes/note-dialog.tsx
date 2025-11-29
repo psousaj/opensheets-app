@@ -87,7 +87,6 @@ export function NoteDialog({
   useEffect(() => {
     if (dialogOpen) {
       setFormState(buildInitialValues(note));
-      setErrorMessage(null);
       setNewTaskText("");
       requestAnimationFrame(() => titleRef.current?.focus());
     }

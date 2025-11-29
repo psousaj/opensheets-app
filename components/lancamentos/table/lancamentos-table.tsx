@@ -78,6 +78,7 @@ import type {
   LancamentoItem,
 } from "../types";
 import { LancamentosFilters } from "./lancamentos-filters";
+import type { Grupo } from "@/db/schema";
 
 const resolveLogoSrc = (logo: string | null) => {
   if (!logo) {
@@ -97,6 +98,7 @@ type BuildColumnsArgs = {
   onViewAnticipationHistory?: (item: LancamentoItem) => void;
   isSettlementLoading: (id: string) => boolean;
   showActions: boolean;
+  isReadOnly: (item: LancamentoItem) => boolean;
 };
 
 const buildColumns = ({
@@ -108,6 +110,7 @@ const buildColumns = ({
   onViewAnticipationHistory,
   isSettlementLoading,
   showActions,
+  isReadOnly,
 }: BuildColumnsArgs): ColumnDef<LancamentoItem>[] => {
   const noop = () => undefined;
   const handleEdit = onEdit ?? noop;
@@ -476,7 +479,7 @@ const buildColumns = ({
               paymentMethod === "Boleto" ||
               paymentMethod === "Dinheiro" ||
               paymentMethod === "Cartão de débito";
-            const readOnly = row.original.readonly;
+            const readOnly = isReadOnly(row.original);
             const loading = isSettlementLoading(row.original.id);
             const settled = Boolean(row.original.isSettled);
             const Icon = settled ? RiThumbUpFill : RiThumbUpLine;
@@ -517,7 +520,7 @@ const buildColumns = ({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => handleEdit(row.original)}
-                disabled={row.original.readonly}
+                disabled={isReadOnly(row.original)}
               >
                 <RiPencilLine className="size-4" />
                 Editar
@@ -525,7 +528,7 @@ const buildColumns = ({
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={() => handleConfirmDelete(row.original)}
-                disabled={row.original.readonly}
+                disabled={isReadOnly(row.original)}
               >
                 <RiDeleteBin5Line className="size-4" />
                 Remover
@@ -592,6 +595,8 @@ type LancamentosTableProps = {
   isSettlementLoading?: (id: string) => boolean;
   showActions?: boolean;
   showFilters?: boolean;
+  userGrupos?: (Grupo & { userRole: "leader" | "member" })[];
+  currentUserId?: string;
 };
 
 export function LancamentosTable({
@@ -611,7 +616,32 @@ export function LancamentosTable({
   isSettlementLoading,
   showActions = true,
   showFilters = true,
+  userGrupos = [],
+  currentUserId,
 }: LancamentosTableProps) {
+  
+  const isReadOnly = (item: LancamentoItem) => {
+    // 1. Bloqueio de sistema (prioridade máxima)
+    if (item.readonly) return true;
+
+    // 2. Se não tem grupo, é pessoal/legado -> editável
+    if (!item.grupoId) return false;
+
+    // 3. Se tem grupo, verificar permissões
+    const grupo = userGrupos.find((g) => g.id === item.grupoId);
+    
+    // Se não achou o grupo (estranho), bloqueia por segurança
+    if (!grupo) return true;
+
+    // Líder pode tudo
+    if (grupo.userRole === "leader") return false;
+
+    // Membro só pode editar se for o pagador da transação
+    if (!item.pagadorId) return true;
+
+    return item.pagadorId !== currentUserId;
+  };
+
   const [sorting, setSorting] = useState<SortingState>([
     { id: "purchaseDate", desc: true },
   ]);
@@ -632,6 +662,7 @@ export function LancamentosTable({
         onViewAnticipationHistory,
         isSettlementLoading: isSettlementLoading ?? (() => false),
         showActions,
+        isReadOnly,
       }),
     [
       onEdit,
@@ -642,6 +673,9 @@ export function LancamentosTable({
       onViewAnticipationHistory,
       isSettlementLoading,
       showActions,
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      userGrupos, 
+      currentUserId
     ]
   );
 
@@ -763,25 +797,27 @@ export function LancamentosTable({
                   <TableHeader className={`${title_font.className}`}>
                     {table.getHeaderGroups().map((headerGroup) => (
                       <TableRow key={headerGroup.id}>
-                        {headerGroup.headers.map((header) => (
-                          <TableHead
-                            key={header.id}
-                            className="whitespace-nowrap"
-                          >
-                            {header.isPlaceholder
-                              ? null
-                              : flexRender(
-                                  header.column.columnDef.header,
-                                  header.getContext()
-                                )}
-                          </TableHead>
-                        ))}
+                        {headerGroup.headers.map((header) => {
+                          return (
+                            <TableHead key={header.id}>
+                              {header.isPlaceholder
+                                ? null
+                                : flexRender(
+                                    header.column.columnDef.header,
+                                    header.getContext()
+                                  )}
+                            </TableHead>
+                          );
+                        })}
                       </TableRow>
                     ))}
                   </TableHeader>
                   <TableBody>
                     {rowModel.rows.map((row) => (
-                      <TableRow key={row.id}>
+                      <TableRow
+                        key={row.id}
+                        data-state={row.getIsSelected() && "selected"}
+                      >
                         {row.getVisibleCells().map((cell) => (
                           <TableCell key={cell.id}>
                             {flexRender(
@@ -795,33 +831,13 @@ export function LancamentosTable({
                   </TableBody>
                 </Table>
               </div>
-
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">
-                    Exibindo {rowModel.rows.length} de {totalRows} lançamentos
-                  </span>
-                  <Select
-                    value={pagination.pageSize.toString()}
-                    onValueChange={(value) => {
-                      table.setPageSize(Number(value));
-                    }}
-                  >
-                    <SelectTrigger className="w-max">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="5">5 linhas</SelectItem>
-                      <SelectItem value="10">10 linhas</SelectItem>
-                      <SelectItem value="20">20 linhas</SelectItem>
-                      <SelectItem value="30">30 linhas</SelectItem>
-                      <SelectItem value="40">40 linhas</SelectItem>
-                      <SelectItem value="50">50 linhas</SelectItem>
-                      <SelectItem value="100">100 linhas</SelectItem>
-                    </SelectContent>
-                  </Select>
+              <div className="flex items-center justify-end space-x-2 py-4">
+                <div className="flex-1 text-sm text-muted-foreground">
+                  {table.getFilteredSelectedRowModel().rows.length} de{" "}
+                  {table.getFilteredRowModel().rows.length} linha(s)
+                  selecionada(s).
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="space-x-2">
                   <Button
                     variant="outline"
                     size="sm"
@@ -842,13 +858,11 @@ export function LancamentosTable({
               </div>
             </>
           ) : (
-            <div className="flex w-full items-center justify-center py-12">
-              <EmptyState
-                media={<RiArrowLeftRightLine className="size-6 text-primary" />}
-                title="Nenhum lançamento encontrado"
-                description="Ajuste os filtros ou cadastre um novo lançamento para visualizar aqui."
-              />
-            </div>
+            <EmptyState
+              title="Nenhum lançamento encontrado"
+              description="Tente ajustar os filtros ou adicione um novo lançamento."
+              icon={RiBankLine}
+            />
           )}
         </CardContent>
       </Card>

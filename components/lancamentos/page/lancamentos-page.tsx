@@ -26,6 +26,10 @@ import type {
   SelectOption,
 } from "../types";
 
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { Grupo } from "@/db/schema";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
 interface LancamentosPageProps {
   lancamentos: LancamentoItem[];
   pagadorOptions: SelectOption[];
@@ -44,6 +48,9 @@ interface LancamentosPageProps {
   defaultPaymentMethod?: string | null;
   lockCartaoSelection?: boolean;
   lockPaymentMethod?: boolean;
+  userGrupos?: (Grupo & { userRole: "leader" | "member" })[];
+  selectedGrupoId?: string | null;
+  currentUserId: string;
 }
 
 export function LancamentosPage({
@@ -64,7 +71,23 @@ export function LancamentosPage({
   defaultPaymentMethod,
   lockCartaoSelection,
   lockPaymentMethod,
+  userGrupos = [],
+  selectedGrupoId,
+  currentUserId,
 }: LancamentosPageProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const handleGroupChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "all") {
+      params.delete("grupoId");
+    } else {
+      params.set("grupoId", value);
+    }
+    router.push(`${pathname}?${params.toString()}`);
+  };
   const [selectedLancamento, setSelectedLancamento] =
     useState<LancamentoItem | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -242,7 +265,37 @@ export function LancamentosPage({
   );
 
   const handleMassAddSubmit = useCallback(async (data: MassAddFormData) => {
-    const result = await createMassLancamentosAction(data);
+    // Cast explícito para garantir compatibilidade de tipos
+    const formattedData = {
+      ...data,
+      fixedFields: {
+        ...data.fixedFields,
+        transactionType: data.fixedFields.transactionType as
+          | "Despesa"
+          | "Receita"
+          | "Transferência"
+          | undefined,
+        paymentMethod: data.fixedFields.paymentMethod as
+          | "Cartão de crédito"
+          | "Pix"
+          | "Boleto"
+          | "Dinheiro"
+          | "Cartão de débito"
+          | undefined,
+        condition: data.fixedFields.condition as
+          | "À vista"
+          | "Parcelado"
+          | "Recorrente"
+          | undefined,
+      },
+      transactions: data.transactions.map((t) => ({
+        ...t,
+        amount: Number(t.amount),
+        categoriaId: t.categoriaId || undefined,
+      })),
+    };
+
+    const result = await createMassLancamentosAction(formattedData);
 
     if (!result.success) {
       toast.error(result.error);
@@ -314,7 +367,23 @@ export function LancamentosPage({
   }, []);
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
+      {userGrupos.length > 0 && (
+        <Tabs
+          defaultValue={selectedGrupoId ?? "all"}
+          onValueChange={handleGroupChange}
+          className="w-full"
+        >
+          <TabsList>
+            {userGrupos.map((grupo) => (
+              <TabsTrigger key={grupo.id} value={grupo.id}>
+                {grupo.name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      )}
+
       <LancamentosTable
         data={lancamentos}
         pagadorFilterOptions={pagadorFilterOptions}
@@ -330,6 +399,8 @@ export function LancamentosPage({
         onAnticipate={handleAnticipate}
         onViewAnticipationHistory={handleViewAnticipationHistory}
         isSettlementLoading={(id) => settlementLoadingId === id}
+        userGrupos={userGrupos}
+        currentUserId={currentUserId}
       />
 
       {allowCreate ? (
@@ -498,6 +569,6 @@ export function LancamentosPage({
           }}
         />
       )}
-    </>
+    </div>
   );
 }

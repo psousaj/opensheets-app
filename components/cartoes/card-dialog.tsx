@@ -108,17 +108,19 @@ export function CardDialog({
   useEffect(() => {
     if (dialogOpen) {
       setFormState(initialState);
-      setErrorMessage(null);
     }
   }, [dialogOpen, initialState, setFormState]);
 
-  // Close logo dialog when main dialog closes
-  useEffect(() => {
-    if (!dialogOpen) {
-      setErrorMessage(null);
-      setLogoDialogOpen(false);
-    }
-  }, [dialogOpen]);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setDialogOpen(open);
+      if (!open) {
+        setErrorMessage(null);
+        setLogoDialogOpen(false);
+      }
+    },
+    [setDialogOpen]
+  );
 
   // Use logo selection hook
   const handleLogoSelection = useLogoSelection({
@@ -191,7 +193,7 @@ export function CardDialog({
 
   return (
     <>
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
         {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
         <DialogContent className="">
           <DialogHeader>
