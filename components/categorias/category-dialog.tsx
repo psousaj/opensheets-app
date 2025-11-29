@@ -93,16 +93,18 @@ export function CategoryDialog({
   useEffect(() => {
     if (dialogOpen) {
       setFormState(initialState);
-      setErrorMessage(null);
     }
   }, [dialogOpen, initialState, setFormState]);
 
-  // Clear error when dialog closes
-  useEffect(() => {
-    if (!dialogOpen) {
-      setErrorMessage(null);
-    }
-  }, [dialogOpen]);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setDialogOpen(open);
+      if (!open) {
+        setErrorMessage(null);
+      }
+    },
+    [setDialogOpen]
+  );
 
   const handleSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
@@ -154,7 +156,7 @@ export function CategoryDialog({
     mode === "create" ? "Salvar categoria" : "Atualizar categoria";
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent>
         <DialogHeader>

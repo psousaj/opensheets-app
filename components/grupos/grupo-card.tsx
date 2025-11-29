@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,10 +22,9 @@ import { useState } from "react";
 
 interface GrupoCardProps {
   grupo: Grupo & { userRole: "leader" | "member" };
-  currentUserId: string;
 }
 
-export function GrupoCard({ grupo, currentUserId }: GrupoCardProps) {
+export function GrupoCard({ grupo }: GrupoCardProps) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const isLeader = grupo.userRole === "leader";
 

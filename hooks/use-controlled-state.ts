@@ -24,13 +24,6 @@ export function useControlledState<T>(
 ): [T, (value: T) => void] {
   const [internalValue, setInternalValue] = useState<T>(defaultValue);
 
-  // Sync internal value when controlled value changes
-  useEffect(() => {
-    if (controlledValue !== undefined) {
-      setInternalValue(controlledValue);
-    }
-  }, [controlledValue]);
-
   // Use controlled value if provided, otherwise use internal value
   const value = controlledValue !== undefined ? controlledValue : internalValue;
 

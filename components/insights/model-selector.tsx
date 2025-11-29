@@ -60,6 +60,8 @@ export function ModelSelector({
 
   // Sincronizar customModel quando value mudar (importante para pré-carregamento)
   useEffect(() => {
+    if (value === customModel) return;
+
     // Se o value tem "/" é um modelo OpenRouter customizado
     if (value.includes("/")) {
       setCustomModel(value);
@@ -69,7 +71,7 @@ export function ModelSelector({
       // Limpar selectedProvider para deixar o useMemo detectar automaticamente
       setSelectedProvider(null);
     }
-  }, [value]);
+  }, [value, customModel]);
 
   // Determinar provider atual baseado no modelo selecionado ou provider manual
   const currentProvider = useMemo(() => {

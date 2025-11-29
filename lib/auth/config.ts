@@ -63,8 +63,8 @@ export const auth = betterAuth({
   }),
 
   // Google OAuth (se configurado)
-  socialProviders:
-    googleClientId && googleClientSecret
+  socialProviders: {
+    ...(googleClientId && googleClientSecret
       ? {
           google: {
             clientId: googleClientId,
@@ -77,7 +77,8 @@ export const auth = betterAuth({
             }),
           },
         }
-      : undefined,
+      : {}),
+  },
 
   // Database hooks - Executados após eventos do DB
   databaseHooks: {

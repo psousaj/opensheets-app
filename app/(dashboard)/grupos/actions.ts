@@ -3,11 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getUser } from "@/lib/auth/server";
+import { db } from "@/lib/db";
+import { grupos } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import {
   createGrupo,
   inviteMember,
   removeFromGrupo,
 } from "@/lib/grupos/management";
+import { sendGroupInviteEmail } from "@/lib/grupos/notifications";
 
 const createGrupoSchema = z.object({
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -42,7 +46,7 @@ export async function createGrupoAction(formData: FormData) {
 
     revalidatePath("/grupos");
     return { success: true };
-  } catch (error) {
+  } catch {
     return { error: "Erro ao criar grupo" };
   }
 }
@@ -67,6 +71,20 @@ export async function inviteMemberAction(formData: FormData) {
       grupoId: validated.data.grupoId,
       requestingUserId: user.id,
     });
+
+    // Enviar email de convite
+    const grupo = await db.query.grupos.findFirst({
+      where: eq(grupos.id, validated.data.grupoId),
+      columns: { name: true },
+    });
+
+    if (grupo) {
+      await sendGroupInviteEmail({
+        to: validated.data.email,
+        grupoName: grupo.name,
+        inviterName: user.name || "Um usuário do Opensheets",
+      });
+    }
 
     revalidatePath(`/grupos/${validated.data.grupoId}`);
     return { success: true };

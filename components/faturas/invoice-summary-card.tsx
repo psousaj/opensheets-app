@@ -122,10 +122,13 @@ export function InvoiceSummaryCard({
 
   // Atualizar estado quando initialPaymentDate mudar
   useEffect(() => {
-    if (initialPaymentDate) {
+    if (
+      initialPaymentDate &&
+      initialPaymentDate.getTime() !== paymentDate.getTime()
+    ) {
       setPaymentDate(initialPaymentDate);
     }
-  }, [initialPaymentDate]);
+  }, [initialPaymentDate, paymentDate]);
 
   const logoPath = useMemo(() => resolveLogoPath(logo), [logo]);
 

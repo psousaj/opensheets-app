@@ -79,7 +79,8 @@ export async function fetchUserGrupos(userId: string) {
     },
   });
 
-  return memberships.map((m) => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return memberships.map((m: any) => ({
     ...m.grupo,
     userRole: m.role as "leader" | "member",
     joinedAt: m.joinedAt,
@@ -108,10 +109,12 @@ export async function fetchGrupoMembros(grupoId: string, userId: string) {
         },
       },
     },
-    orderBy: (grupoMembros, { desc }) => [desc(grupoMembros.createdAt)],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    orderBy: (grupoMembros: any, { desc }: any) => [desc(grupoMembros.createdAt)],
   });
 
-  return membros.map((m) => ({
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return membros.map((m: any) => ({
     id: m.id,
     grupoId: m.grupoId,
     userId: m.userId,

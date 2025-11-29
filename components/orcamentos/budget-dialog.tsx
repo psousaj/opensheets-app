@@ -149,16 +149,18 @@ export function BudgetDialog({
   useEffect(() => {
     if (dialogOpen) {
       setFormState(initialState);
-      setErrorMessage(null);
     }
   }, [dialogOpen, initialState, setFormState]);
 
-  // Clear error when dialog closes
-  useEffect(() => {
-    if (!dialogOpen) {
-      setErrorMessage(null);
-    }
-  }, [dialogOpen]);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setDialogOpen(open);
+      if (!open) {
+        setErrorMessage(null);
+      }
+    },
+    [setDialogOpen]
+  );
 
   const periodOptions = useMemo(
     () => buildPeriodOptions(formState.period),
@@ -237,7 +239,7 @@ export function BudgetDialog({
   const disabled = categories.length === 0;
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent>
         <DialogHeader>

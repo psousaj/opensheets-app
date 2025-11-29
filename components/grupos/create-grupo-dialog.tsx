@@ -36,7 +36,7 @@ export function CreateGrupoDialog() {
         toast.success("Grupo criado com sucesso!");
         setOpen(false);
       }
-    } catch (error) {
+    } catch {
       toast.error("Ocorreu um erro inesperado.");
     } finally {
       setLoading(false);

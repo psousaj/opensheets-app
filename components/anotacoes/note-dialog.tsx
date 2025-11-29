@@ -87,7 +87,6 @@ export function NoteDialog({
   useEffect(() => {
     if (dialogOpen) {
       setFormState(buildInitialValues(note));
-      setNewTaskText("");
       requestAnimationFrame(() => titleRef.current?.focus());
     }
   }, [dialogOpen, note, setFormState]);
@@ -122,7 +121,11 @@ export function NoteDialog({
   const handleOpenChange = useCallback(
     (v: boolean) => {
       setDialogOpen(v);
-      if (!v) setErrorMessage(null);
+      if (!v) {
+        setErrorMessage(null);
+      } else {
+        setNewTaskText("");
+      }
     },
     [setDialogOpen]
   );

@@ -115,9 +115,18 @@ export function PagadorDialog({
   useEffect(() => {
     if (dialogOpen) {
       setFormState(initialState);
-      setErrorMessage(null);
     }
   }, [dialogOpen, initialState, setFormState]);
+
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setDialogOpen(open);
+      if (!open) {
+        setErrorMessage(null);
+      }
+    },
+    [setDialogOpen]
+  );
 
   const handleSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
@@ -183,7 +192,7 @@ export function PagadorDialog({
     mode === "create" ? "Salvar pagador" : "Atualizar pagador";
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog open={dialogOpen} onOpenChange={handleOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="max-w-2xl px-6 py-5 sm:px-8 sm:py-6">
         <DialogHeader>

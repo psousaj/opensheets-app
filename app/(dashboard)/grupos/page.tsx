@@ -1,28 +1,10 @@
-import { auth } from "@/auth";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { fetchUserGrupos } from "@/lib/grupos/access";
-import { Plus } from "lucide-react";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { CreateGrupoDialog } from "@/components/grupos/create-grupo-dialog";
 import { GrupoCard } from "@/components/grupos/grupo-card";
+import { getUserSession } from "@/lib/auth/server";
+import { fetchUserGrupos } from "@/lib/grupos/access";
 
 export default async function GruposPage() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
-    redirect("/auth/login");
-  }
-
+  const session = await getUserSession();
   const grupos = await fetchUserGrupos(session.user.id);
 
   return (
@@ -39,7 +21,10 @@ export default async function GruposPage() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {grupos.map((grupo) => (
-          <GrupoCard key={grupo.id} grupo={grupo} currentUserId={session.user!.id} />
+          <GrupoCard
+            key={grupo.id}
+            grupo={grupo}
+          />
         ))}
       </div>
     </div>
